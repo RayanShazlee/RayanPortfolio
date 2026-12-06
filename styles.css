@@ -289,24 +289,34 @@ h2 span {
 
 .neural-network {
   position: absolute;
-  inset: 44px 8px 38px;
+  inset: 44px 8px 76px;
   width: calc(100% - 16px);
-  height: calc(100% - 82px);
+  height: calc(100% - 120px);
   z-index: 1;
-  cursor: crosshair;
+  cursor: pointer;
   touch-action: manipulation;
 }
 
-.project-orbit {
+.project-nav {
   position: absolute;
   z-index: 3;
-  width: 124px;
-  min-height: 43px;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.project-orbit {
+  --project-accent: #67d9ff;
+  min-width: 0;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 7px 9px;
+  gap: 3px;
+  padding: 6px 7px;
   border: 1px solid #67d9ff44;
   border-radius: 6px;
   background: linear-gradient(145deg, #102630ed, #08131bf2);
@@ -316,45 +326,29 @@ h2 span {
 
 .project-orbit:hover,
 .project-orbit.is-active {
-  border-color: #8ce8ff;
-  box-shadow: 0 0 18px #67d9ff44, 0 7px 20px #02080da6;
+  border-color: var(--project-accent);
+  box-shadow: 0 0 18px #67d9ff44, 0 0 18px var(--project-accent-glow), 0 7px 20px #02080da6;
 }
 
 .project-orbit:hover {
   transform: translateY(-2px);
 }
 
-.project-orbit-soch,
-.project-orbit-xray {
-  top: 19%;
-}
-
-.project-orbit-restock,
-.project-orbit-analyzer {
-  bottom: 18%;
-}
-
-.project-orbit-soch,
-.project-orbit-restock {
-  left: 10px;
-}
-
-.project-orbit-xray,
-.project-orbit-analyzer {
-  right: 10px;
+.project-orbit.is-active {
+  transform: translateY(-2px);
 }
 
 .orbit-kicker {
   color: #87b4c2;
   font-family: var(--mono);
-  font-size: 7px;
+  font-size: clamp(5px, 1vw, 7px);
   letter-spacing: 0.08em;
 }
 
 .project-orbit strong {
   color: #e2f9ff;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: clamp(7px, 1.25vw, 9px);
   font-weight: 600;
   letter-spacing: 0.05em;
   white-space: nowrap;
@@ -379,13 +373,14 @@ h2 span {
 }
 
 .art-caption {
-  bottom: 20px;
+  bottom: 64px;
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
   color: #9ba69c;
   white-space: nowrap;
   overflow: hidden;
+  pointer-events: none;
 }
 
 #network-routing {

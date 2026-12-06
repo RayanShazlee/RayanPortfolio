@@ -10,8 +10,10 @@ server. No build step or package installation is required.
 
 ## Deploy
 
-The site is ready for GitHub Pages. In repository **Settings → Pages**, choose
-**Deploy from a branch**, select `main`, and use `/ (root)`.
+The site deploys through the GitHub Actions workflow in `.github/workflows/deploy.yml`.
+In repository **Settings → Pages**, choose **GitHub Actions** as the build and
+deployment source. The live site is available at
+`https://rayanshazlee.github.io/RayanPortfolio/`.
 
 ## Personalize
 

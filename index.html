@@ -79,59 +79,37 @@
         </div>
 
         <div class="hero-art">
-          <div class="art-topline"><span>NEURAL MIND MAP</span><span>3D · LIVE</span></div>
+          <div class="art-topline"><span>PROJECT OBSERVATORY</span><span>AI · LIVE</span></div>
           <canvas
             id="neural-network"
             class="neural-network"
             role="group"
             tabindex="0"
-            aria-label="Interactive three-dimensional neural brain with 108 neurons. Select a neuron and press Enter or Space to send signals."
+            aria-label="Interactive three-dimensional AI project observatory. Select an orbiting project to follow its signal."
             aria-describedby="network-instructions"
           ></canvas>
-          <a
-            class="project-orbit project-orbit-soch"
-            href="#project-soch"
-            data-project-index="0"
-            aria-label="Trace and open the Soch project"
-          >
-            <span class="orbit-kicker">01 / EDUCATION</span>
-            <strong>SOCH</strong>
-          </a>
-          <a
-            class="project-orbit project-orbit-xray"
-            href="#project-medical-xray"
-            data-project-index="1"
-            aria-label="Trace and open the Medical X-Ray AI project"
-          >
-            <span class="orbit-kicker">02 / MEDICAL AI</span>
-            <strong>X-RAY AI</strong>
-          </a>
-          <a
-            class="project-orbit project-orbit-restock"
-            href="#project-nextrestock"
-            data-project-index="2"
-            aria-label="Trace and open the NextRestock project"
-          >
-            <span class="orbit-kicker">03 / RETAIL</span>
-            <strong>NEXTRESTOCK</strong>
-          </a>
-          <a
-            class="project-orbit project-orbit-analyzer"
-            href="#project-data-analyzer"
-            data-project-index="3"
-            aria-label="Trace and open the LLM data analyzer project"
-          >
-            <span class="orbit-kicker">04 / DATA</span>
-            <strong>DATA ANALYZER</strong>
-          </a>
+          <nav class="project-nav" aria-label="Choose a project to explore">
+            <a class="project-orbit" href="#project-soch" data-project-index="0" aria-label="Trace and open Soch">
+              <span class="orbit-kicker">01 / LEARNING</span><strong>SOCH</strong>
+            </a>
+            <a class="project-orbit" href="#project-medical-xray" data-project-index="1" aria-label="Trace and open Medical X-Ray AI">
+              <span class="orbit-kicker">02 / VISION</span><strong>X-RAY AI</strong>
+            </a>
+            <a class="project-orbit" href="#project-nextrestock" data-project-index="2" aria-label="Trace and open NextRestock">
+              <span class="orbit-kicker">03 / RETAIL</span><strong>NEXTRESTOCK</strong>
+            </a>
+            <a class="project-orbit" href="#project-data-analyzer" data-project-index="3" aria-label="Trace and open the Data Analyzer">
+              <span class="orbit-kicker">04 / ANALYTICS</span><strong>DATA AI</strong>
+            </a>
+          </nav>
           <span class="sr-only" id="network-instructions">
-            Click or tap a neuron to enlarge it and send electrical signals through connected neurons.
-            You can also focus the network, use the arrow keys to select a neuron, and press Enter or Space.
+            Four animated project stations orbit the AI core. Select a project below the visualization
+            to trace its data path and open its details. Focus the observatory and use the arrow keys, Enter, or Space.
           </span>
           <div class="art-caption">
-            <span id="network-routing" aria-hidden="true">AI ROUTING · PROJECTS</span>
+            <span id="network-routing" aria-hidden="true">AI MAPPING · PROJECTS</span>
             <span class="sr-only" id="network-status" role="status" aria-live="polite">
-              AI project network ready. Select a project terminal or neuron to explore.
+              AI project observatory ready. Select a project station to explore.
             </span>
           </div>
         </div>

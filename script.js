@@ -31,75 +31,35 @@ const networkRouting = document.querySelector("#network-routing");
 
 if (canvas) {
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("The neural visualization requires a 2D canvas context.");
+  if (!context) throw new Error("The project observatory requires a 2D canvas context.");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const projectControls = [...document.querySelectorAll(".project-orbit")];
-  const projectLabels = projectControls.map((control) => control.querySelector("strong").textContent.trim());
-  const hemisphereSize = 54;
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const controls = [...document.querySelectorAll(".project-orbit")];
+  const projects = controls.map((control, index) => ({
+    control,
+    name: control.querySelector("strong").textContent.trim(),
+    href: control.getAttribute("href"),
+    accent: ["#67d9ff", "#c4a4ff", "#76e6b1", "#ffc878"][index],
+    glow: ["rgba(103, 217, 255, 0.28)", "rgba(196, 164, 255, 0.28)", "rgba(118, 230, 177, 0.28)", "rgba(255, 200, 120, 0.28)"][index],
+    orbit: [-2.4, -0.75, 0.75, 2.4][index],
+  }));
   let frame = 0;
   let animationFrame;
-  let selectedNode = -1;
-  let hoveredNode = -1;
-  let projectedNodes = [];
+  let activeProject = -1;
+  let hoveredProject = -1;
+  let projectPoints = [];
   let projectTerminals = [];
-  let projectAnchorNodes = [];
-  let activeProjectIndex = -1;
-  let pulses = [];
-  let pulseStartedAt = 0;
   let projectSignalStartedAt = 0;
-  let nextAutoProjectAt = performance.now() + 900;
-  let signalEndsAt = 0;
-  let signalNodeCount = 0;
-  let signalCompletionMessage = "";
-  let projectNavigationTimer;
-
-  const nodes = Array.from({ length: hemisphereSize * 2 }, (_, index) => {
-    const side = index < hemisphereSize ? -1 : 1;
-    const pointIndex = index % hemisphereSize;
-    const y = 1 - ((pointIndex + 0.5) / hemisphereSize) * 2;
-    const radius = Math.sqrt(1 - y * y);
-    const angle = pointIndex * goldenAngle;
-
-    return {
-      x: side * 0.48 + Math.cos(angle) * radius * 0.52,
-      y: y * 0.83,
-      z: Math.sin(angle) * radius * 0.7,
-    };
-  });
-
-  const edges = [];
-  const neighbors = nodes.map(() => []);
-  const edgeKeys = new Set();
-
-  nodes.forEach((node, index) => {
-    const closest = nodes
-      .map((other, otherIndex) => ({
-        index: otherIndex,
-        distance: Math.hypot(node.x - other.x, node.y - other.y, node.z - other.z),
-      }))
-      .filter((other) => other.index !== index)
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 4);
-
-    closest.forEach(({ index: neighborIndex }) => {
-      const key = `${Math.min(index, neighborIndex)}:${Math.max(index, neighborIndex)}`;
-      if (edgeKeys.has(key)) return;
-      edgeKeys.add(key);
-      edges.push([index, neighborIndex]);
-      neighbors[index].push(neighborIndex);
-      neighbors[neighborIndex].push(index);
-    });
-  });
+  let nextAutoProjectAt = performance.now() + 1200;
+  let navigationTimer;
 
   const resize = () => {
     const bounds = canvas.getBoundingClientRect();
-    const ratio = window.devicePixelRatio || 1;
-    canvas.width = bounds.width * ratio;
-    canvas.height = bounds.height * ratio;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    projectTerminals = projectControls.map((control) => {
+    const pixelRatio = window.devicePixelRatio || 1;
+    canvas.width = bounds.width * pixelRatio;
+    canvas.height = bounds.height * pixelRatio;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    projectTerminals = controls.map((control) => {
       const controlBounds = control.getBoundingClientRect();
       return {
         x: controlBounds.left + controlBounds.width / 2 - bounds.left,
@@ -108,429 +68,449 @@ if (canvas) {
     });
   };
 
-  const drawNetwork = () => {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
-    context.clearRect(0, 0, width, height);
-    const now = performance.now();
+  const drawPath = (start, control, end, color, width, opacity = 1) => {
+    context.beginPath();
+    context.moveTo(start.x, start.y);
+    context.quadraticCurveTo(control.x, control.y, end.x, end.y);
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.globalAlpha = opacity;
+    context.stroke();
+    context.globalAlpha = 1;
+  };
 
-    const rotation = reducedMotion.matches ? 0.35 : frame * 0.0045;
-    const tilt = -0.24;
-    const scale = Math.min(width * 0.47, height * 0.49);
-    const centerX = width / 2;
-    const centerY = height * 0.51;
+  const drawSignal = (start, control, end, progress, color) => {
+    const inverse = 1 - progress;
+    const point = {
+      x: inverse * inverse * start.x + 2 * inverse * progress * control.x + progress * progress * end.x,
+      y: inverse * inverse * start.y + 2 * inverse * progress * control.y + progress * progress * end.y,
+    };
+    drawPath(start, control, point, color, 2.3, 0.95);
+    context.beginPath();
+    context.arc(point.x, point.y, 3.2, 0, Math.PI * 2);
+    context.fillStyle = "#e7fcff";
+    context.shadowBlur = 16;
+    context.shadowColor = color;
+    context.fill();
+    context.shadowBlur = 0;
+  };
+
+  const projectScenePoint = (point, centerX, centerY, scale, rotation, tilt) => {
     const cosRotation = Math.cos(rotation);
     const sinRotation = Math.sin(rotation);
-    const cosTilt = Math.cos(tilt);
-    const sinTilt = Math.sin(tilt);
+    const rotatedX = point.x * cosRotation + point.z * sinRotation;
+    const rotatedZ = -point.x * sinRotation + point.z * cosRotation;
+    const rotatedY = point.y * Math.cos(tilt) - rotatedZ * Math.sin(tilt);
+    const depth = point.y * Math.sin(tilt) + rotatedZ * Math.cos(tilt);
+    const perspective = 3.5 / (3.5 - depth);
 
-    const project = (point) => {
-      const rotatedX = point.x * cosRotation + point.z * sinRotation;
-      const rotatedZ = -point.x * sinRotation + point.z * cosRotation;
-      const rotatedY = point.y * cosTilt - rotatedZ * sinTilt;
-      const depth = point.y * sinTilt + rotatedZ * cosTilt;
-      const perspective = 3.8 / (3.8 - depth);
-
-      return {
-        x: centerX + rotatedX * scale * perspective,
-        y: centerY + rotatedY * scale * perspective,
-        depth,
-        perspective,
-      };
+    return {
+      x: centerX + rotatedX * scale * perspective,
+      y: centerY + rotatedY * scale * perspective,
+      depth,
+      perspective,
     };
+  };
 
-    projectedNodes = nodes.map(project);
-    projectAnchorNodes = projectTerminals.map((terminal) => {
-      let nearestIndex = 0;
-      let nearestDistance = Number.POSITIVE_INFINITY;
-      projectedNodes.forEach((point, index) => {
-        const distance = Math.hypot(point.x - terminal.x, point.y - terminal.y);
-        if (distance < nearestDistance) {
-          nearestDistance = distance;
-          nearestIndex = index;
-        }
+  const drawOrbit = (project, radiusX, radiusY, depthScale, phase, segments = 100) => {
+    let previous = null;
+    for (let index = 0; index <= segments; index += 1) {
+      const angle = (index / segments) * Math.PI * 2;
+      const point = project({
+        x: Math.cos(angle) * radiusX,
+        y: Math.sin(angle) * radiusY,
+        z: Math.sin(angle + phase) * depthScale,
       });
-      return nearestIndex;
-    });
-
-    if (!reducedMotion.matches && now >= nextAutoProjectAt && projectControls.length) {
-      activateProject((activeProjectIndex + 1) % projectControls.length, false);
+      if (previous) {
+        context.beginPath();
+        context.moveTo(previous.x, previous.y);
+        context.lineTo(point.x, point.y);
+        context.strokeStyle = `rgba(103, 217, 255, ${0.1 + Math.max(0, point.depth) * 0.1})`;
+        context.lineWidth = 0.75;
+        context.stroke();
+      }
+      previous = point;
     }
+  };
 
-    const brainGlow = context.createRadialGradient(centerX, centerY, scale * 0.08, centerX, centerY, scale * 1.25);
-    brainGlow.addColorStop(0, "rgba(103, 217, 255, 0.13)");
-    brainGlow.addColorStop(0.62, "rgba(32, 132, 164, 0.07)");
-    brainGlow.addColorStop(1, "rgba(7, 16, 24, 0)");
-    context.fillStyle = brainGlow;
+  const drawCore = (centerX, centerY, scale, rotation, tilt, now) => {
+    const glow = context.createRadialGradient(centerX, centerY, 1, centerX, centerY, scale * 0.72);
+    glow.addColorStop(0, "rgba(103, 217, 255, 0.22)");
+    glow.addColorStop(0.55, "rgba(103, 217, 255, 0.07)");
+    glow.addColorStop(1, "rgba(103, 217, 255, 0)");
+    context.fillStyle = glow;
     context.beginPath();
-    context.ellipse(centerX, centerY, scale * 1.08, scale * 0.91, 0, 0, Math.PI * 2);
+    context.arc(centerX, centerY, scale * 0.72, 0, Math.PI * 2);
     context.fill();
 
-    [-1, 1].forEach((side) => {
-      const lobe = project({ x: side * 0.48, y: 0, z: 0 });
-      context.save();
-      context.globalAlpha = 0.72;
+    const spin = reducedMotion.matches ? 0.35 : frame * 0.015;
+    const vertices = [
+      [0, -0.34, 0], [0.34, 0, 0], [0, 0.34, 0], [-0.34, 0, 0],
+      [0, 0, 0.34], [0, 0, -0.34],
+    ].map(([x, y, z]) => projectScenePoint({
+      x: x * Math.cos(spin) + z * Math.sin(spin),
+      y,
+      z: -x * Math.sin(spin) + z * Math.cos(spin),
+    }, centerX, centerY, scale, rotation, tilt));
+    const faces = [
+      [0, 1, 4], [0, 4, 3], [0, 3, 5], [0, 5, 1],
+      [2, 4, 1], [2, 3, 4], [2, 5, 3], [2, 1, 5],
+    ];
+
+    faces.forEach((face, index) => {
       context.beginPath();
-      context.ellipse(
-        lobe.x,
-        lobe.y,
-        scale * 0.53 * lobe.perspective,
-        scale * 0.82 * lobe.perspective,
-        -rotation * 0.12,
-        0,
-        Math.PI * 2,
-      );
-      context.fillStyle = "rgba(18, 61, 77, 0.22)";
+      context.moveTo(vertices[face[0]].x, vertices[face[0]].y);
+      context.lineTo(vertices[face[1]].x, vertices[face[1]].y);
+      context.lineTo(vertices[face[2]].x, vertices[face[2]].y);
+      context.closePath();
+      context.fillStyle = `rgba(103, 217, 255, ${index % 2 ? 0.07 : 0.12})`;
       context.fill();
-      context.strokeStyle = "rgba(103, 217, 255, 0.13)";
-      context.lineWidth = 1;
+      context.strokeStyle = "rgba(155, 238, 255, 0.7)";
+      context.lineWidth = 1.1;
       context.stroke();
-      context.restore();
-
-    });
-
-    const sortedEdges = edges
-      .map(([from, to]) => ({
-        from,
-        to,
-        depth: (projectedNodes[from].depth + projectedNodes[to].depth) / 2,
-      }))
-      .sort((a, b) => a.depth - b.depth);
-
-    sortedEdges.forEach(({ from, to, depth }) => {
-      const start = projectedNodes[from];
-      const end = projectedNodes[to];
-      const connectedToSelection = from === selectedNode || to === selectedNode;
-      const opacity = Math.max(0.055, 0.11 + (depth + 1) * 0.11 + (connectedToSelection ? 0.2 : 0));
-      context.beginPath();
-      context.moveTo(start.x, start.y);
-      context.lineTo(end.x, end.y);
-      context.strokeStyle = `rgba(103, 217, 255, ${opacity})`;
-      context.lineWidth = connectedToSelection ? 1.25 : 0.7;
-      context.stroke();
-    });
-
-    projectTerminals.forEach((terminal, index) => {
-      const anchor = projectedNodes[projectAnchorNodes[index]];
-      if (!anchor) return;
-      const centerOffsetX = terminal.x - centerX;
-      const centerOffsetY = terminal.y - centerY;
-      const control = {
-        x: (anchor.x + terminal.x) / 2 + centerOffsetX * 0.1,
-        y: (anchor.y + terminal.y) / 2 + centerOffsetY * 0.1,
-      };
-      const active = index === activeProjectIndex;
-      context.beginPath();
-      context.moveTo(anchor.x, anchor.y);
-      context.quadraticCurveTo(control.x, control.y, terminal.x, terminal.y);
-      context.strokeStyle = active ? "rgba(140, 232, 255, 0.68)" : "rgba(103, 217, 255, 0.13)";
-      context.lineWidth = active ? 1.6 : 0.7;
-      context.stroke();
-
-      if (active && projectSignalStartedAt) {
-        const progress = Math.min((now - projectSignalStartedAt) / 1150, 1);
-        const inverse = 1 - progress;
-        const signalX = inverse * inverse * anchor.x + 2 * inverse * progress * control.x + progress * progress * terminal.x;
-        const signalY = inverse * inverse * anchor.y + 2 * inverse * progress * control.y + progress * progress * terminal.y;
-        context.beginPath();
-        context.moveTo(anchor.x, anchor.y);
-        context.quadraticCurveTo(control.x, control.y, signalX, signalY);
-        context.strokeStyle = "rgba(185, 246, 255, 0.88)";
-        context.lineWidth = 2.4;
-        context.shadowBlur = 14;
-        context.shadowColor = "#67d9ff";
-        context.stroke();
-        context.beginPath();
-        context.arc(signalX, signalY, 3, 0, Math.PI * 2);
-        context.fillStyle = "#e0fbff";
-        context.fill();
-        context.shadowBlur = 0;
-      }
-
-      context.beginPath();
-      context.arc(terminal.x, terminal.y, active ? 4.5 : 2.3, 0, Math.PI * 2);
-      context.fillStyle = active ? "#e0fbff" : "#67d9ff";
-      context.shadowBlur = active ? 16 : 6;
-      context.shadowColor = "#67d9ff";
-      context.fill();
-      context.shadowBlur = 0;
-    });
-
-    pulses = pulses.filter((pulse) => now < pulse.startedAt + pulse.duration);
-    pulses.forEach((pulse) => {
-      const progress = (now - pulse.startedAt) / pulse.duration;
-      if (progress < 0 || progress > 1) return;
-      const start = projectedNodes[pulse.from];
-      const end = projectedNodes[pulse.to];
-      const signalX = start.x + (end.x - start.x) * progress;
-      const signalY = start.y + (end.y - start.y) * progress;
-      const trail = context.createLinearGradient(start.x, start.y, signalX, signalY);
-      trail.addColorStop(0, "rgba(103, 217, 255, 0)");
-      trail.addColorStop(1, "rgba(185, 246, 255, 0.95)");
-      context.beginPath();
-      context.moveTo(start.x, start.y);
-      context.lineTo(signalX, signalY);
-      context.strokeStyle = trail;
-      context.lineWidth = 2;
-      context.shadowBlur = 13;
-      context.shadowColor = "#67d9ff";
-      context.stroke();
-      context.beginPath();
-      context.arc(signalX, signalY, 2.8, 0, Math.PI * 2);
-      context.fillStyle = "#e0fbff";
-      context.fill();
-      context.shadowBlur = 0;
-    });
-
-    [-1, 1].forEach((side) => {
-      [-0.58, -0.18, 0.24, 0.6].forEach((groove) => {
-        context.beginPath();
-        for (let step = 0; step <= 20; step += 1) {
-          const localY = -0.7 + (step / 20) * 1.4;
-          const localX = groove + Math.sin(localY * 7 + groove * 5) * 0.035;
-          const depth = Math.sqrt(Math.max(0, 1 - localX * localX - localY * localY));
-          const point = project({
-            x: side * 0.48 + localX * 0.52,
-            y: localY * 0.83,
-            z: depth * 0.7,
-          });
-          if (step === 0) context.moveTo(point.x, point.y);
-          else context.lineTo(point.x, point.y);
-        }
-        context.strokeStyle = "rgba(151, 235, 255, 0.3)";
-        context.lineWidth = 1.1;
-        context.stroke();
-      });
     });
 
     context.beginPath();
-    for (let pointIndex = 0; pointIndex <= 32; pointIndex += 1) {
-      const y = -0.8 + (pointIndex / 32) * 1.6;
-      const z = 0.67 * Math.sqrt(Math.max(0, 1 - (y / 0.83) ** 2));
-      const point = project({ x: 0, y, z });
-      if (pointIndex === 0) context.moveTo(point.x, point.y);
-      else context.lineTo(point.x, point.y);
-    }
+    context.ellipse(
+      centerX,
+      centerY,
+      scale * 0.43,
+      scale * 0.16,
+      reducedMotion.matches ? 0.3 : now * 0.00015,
+      0,
+      Math.PI * 2,
+    );
+    context.strokeStyle = "rgba(103, 217, 255, 0.32)";
+    context.lineWidth = 1;
+    context.stroke();
+    context.fillStyle = "#e7fcff";
+    context.font = "600 9px SFMono-Regular, Consolas, monospace";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.shadowBlur = 10;
+    context.shadowColor = "#67d9ff";
+    context.fillText("AI", centerX, centerY);
+    context.shadowBlur = 0;
+  };
+
+  const drawProjectIcon = (index, x, y, radius, color, active, now) => {
+    context.save();
+    context.translate(x, y);
+    const scale = radius / 12;
+    context.scale(scale, scale);
+    context.strokeStyle = color;
+    context.fillStyle = color;
+    context.lineWidth = active ? 1.8 : 1.25;
     context.lineCap = "round";
-    context.strokeStyle = "rgba(3, 15, 23, 0.95)";
-    context.lineWidth = 9;
-    context.stroke();
-    context.strokeStyle = "rgba(103, 217, 255, 0.44)";
-    context.lineWidth = 1.5;
-    context.stroke();
+    context.lineJoin = "round";
 
-    if (pulseStartedAt && !pulses.length && now >= signalEndsAt) {
-      if (networkStatus) {
-        networkStatus.textContent = signalCompletionMessage || `SIGNAL COMPLETE · ${signalNodeCount} NEURONS REACHED`;
-      }
-      pulseStartedAt = 0;
+    if (index === 0) {
+      context.beginPath();
+      context.moveTo(-8, -8);
+      context.lineTo(0, -8);
+      context.lineTo(0, 8);
+      context.lineTo(-8, 8);
+      context.closePath();
+      context.moveTo(0, -8);
+      context.lineTo(8, -8);
+      context.lineTo(8, 8);
+      context.lineTo(0, 8);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(-5, -3);
+      context.lineTo(-2, -3);
+      context.moveTo(3, -3);
+      context.lineTo(6, -3);
+      context.moveTo(-5, 1);
+      context.lineTo(-2, 1);
+      context.moveTo(3, 1);
+      context.lineTo(6, 1);
+      context.stroke();
+    } else if (index === 1) {
+      context.beginPath();
+      context.arc(0, 0, 8, 0, Math.PI * 2);
+      context.moveTo(-11, 0);
+      context.lineTo(-5, 0);
+      context.moveTo(5, 0);
+      context.lineTo(11, 0);
+      context.moveTo(0, -11);
+      context.lineTo(0, -5);
+      context.moveTo(0, 5);
+      context.lineTo(0, 11);
+      context.stroke();
+      const scanY = reducedMotion.matches ? 0 : Math.sin(now * 0.006) * 5;
+      context.beginPath();
+      context.moveTo(-6, scanY);
+      context.lineTo(6, scanY);
+      context.stroke();
+    } else if (index === 2) {
+      context.beginPath();
+      context.moveTo(-10, -5);
+      context.lineTo(10, -5);
+      context.moveTo(-10, 4);
+      context.lineTo(10, 4);
+      context.moveTo(-10, 10);
+      context.lineTo(10, 10);
+      context.stroke();
+      [-7, 0, 6].forEach((xOffset, itemIndex) => {
+        const boxHeight = itemIndex === 1 ? 7 : 5;
+        context.strokeRect(xOffset - 2, -5 - boxHeight, 5, boxHeight);
+      });
+    } else {
+      context.beginPath();
+      context.moveTo(-9, 9);
+      context.lineTo(-9, -8);
+      context.moveTo(-9, 9);
+      context.lineTo(10, 9);
+      context.stroke();
+      [-5, 0, 5].forEach((xOffset, barIndex) => {
+        const barHeight = [6, 11, 15][barIndex];
+        context.fillRect(xOffset - 1.5, 8 - barHeight, 3, barHeight);
+      });
+      context.beginPath();
+      context.moveTo(-7, 1);
+      context.lineTo(-1, -3);
+      context.lineTo(4, -1);
+      context.lineTo(9, -7);
+      context.stroke();
     }
 
-    nodes.forEach((_, index) => {
-      const point = projectedNodes[index];
-      const isSelected = index === selectedNode;
-      const isHovered = index === hoveredNode;
-      const radius = (2.1 + Math.max(0, point.depth) * 1.1) * point.perspective;
+    context.restore();
+  };
 
-      context.globalAlpha = Math.max(0.35, 0.7 + point.depth * 0.25);
-      if (isSelected || isHovered) {
-        context.beginPath();
-        context.arc(point.x, point.y, radius * (isSelected ? 4.2 : 3.2), 0, Math.PI * 2);
-        context.strokeStyle = isSelected ? "rgba(185, 246, 255, 0.85)" : "rgba(103, 217, 255, 0.52)";
-        context.lineWidth = 1.2;
-        context.shadowBlur = 16;
-        context.shadowColor = "#67d9ff";
-        context.stroke();
+  const activateProject = (index, { announce = true, navigate = false } = {}) => {
+    if (index < 0 || index >= projects.length) return;
+    const project = projects[index];
+    activeProject = index;
+    hoveredProject = -1;
+    projectSignalStartedAt = performance.now();
+    nextAutoProjectAt = projectSignalStartedAt + (navigate ? 12000 : 4800);
+    controls.forEach((control, controlIndex) => {
+      control.classList.toggle("is-active", controlIndex === index);
+      control.style.setProperty("--project-accent", projects[controlIndex].accent);
+      control.style.setProperty("--project-accent-glow", projects[controlIndex].glow);
+      if (controlIndex === index) control.setAttribute("aria-current", "location");
+      else control.removeAttribute("aria-current");
+    });
+
+    if (networkRouting) networkRouting.textContent = `AI NAVIGATING · ${project.name}`;
+    if (networkRouting) networkRouting.style.color = project.accent;
+    canvas.setAttribute(
+      "aria-label",
+      `AI core routing to ${project.name}. Select a project station or use arrow keys to navigate the project orbit.`,
+    );
+    if (networkStatus && announce) {
+      networkStatus.textContent = `AI signal routing to ${project.name}. Project details will open after the route is traced.`;
+    }
+
+    if (navigate) {
+      window.clearTimeout(navigationTimer);
+      if (!reducedMotion.matches) {
+        navigationTimer = window.setTimeout(() => {
+          history.pushState(null, "", project.href);
+          document.querySelector(project.href)?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }, 1200);
       }
+    }
 
+    if (reducedMotion.matches) drawScene();
+  };
+
+  const drawScene = () => {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const now = performance.now();
+    context.clearRect(0, 0, width, height);
+
+    const centerX = width / 2;
+    const centerY = height * 0.48;
+    const scale = Math.min(width * 0.36, height * 0.43);
+    const rotation = reducedMotion.matches ? 0.24 : frame * 0.003;
+    const tilt = 0.48;
+    const project = (point) => projectScenePoint(point, centerX, centerY, scale, rotation, tilt);
+
+    if (!reducedMotion.matches && now >= nextAutoProjectAt && projects.length) {
+      activateProject((activeProject + 1) % projects.length, { announce: false });
+    }
+
+    const haze = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, scale * 1.65);
+    haze.addColorStop(0, "rgba(103, 217, 255, 0.1)");
+    haze.addColorStop(0.58, "rgba(39, 130, 159, 0.045)");
+    haze.addColorStop(1, "rgba(7, 16, 24, 0)");
+    context.fillStyle = haze;
+    context.fillRect(0, 0, width, height);
+
+    drawOrbit(project, 1.18, 0.72, 0.52, 0.6);
+    drawOrbit(project, 0.84, 0.48, 0.72, -0.8, 84);
+
+    const satellitePoints = projects.map((projectInfo, index) => {
+      const angle = projectInfo.orbit + (reducedMotion.matches ? 0.18 : frame * 0.003);
+      return project({
+        x: Math.cos(angle) * 1.18,
+        y: Math.sin(angle) * 0.72,
+        z: Math.sin(angle) * 0.52,
+      });
+    });
+    projectPoints = satellitePoints;
+
+    projects.forEach((projectInfo, index) => {
+      const point = satellitePoints[index];
+      const terminal = projectTerminals[index] || point;
+      const center = { x: centerX, y: centerY };
+      const coreControl = {
+        x: centerX + (point.x - centerX) * 0.3,
+        y: centerY + (point.y - centerY) * 0.44,
+      };
+      const terminalControl = {
+        x: (point.x + terminal.x) / 2,
+        y: (point.y + terminal.y) / 2 - 8,
+      };
+      const active = index === activeProject;
+      const color = projectInfo.accent;
+      drawPath(center, coreControl, point, color, active ? 1.25 : 0.65, active ? 0.72 : 0.16);
+      drawPath(point, terminalControl, terminal, color, active ? 1.1 : 0.55, active ? 0.52 : 0.1);
+
+      if (active && projectSignalStartedAt) {
+        const cycle = (now - projectSignalStartedAt) % 3000;
+        if (cycle < 1500) {
+          drawSignal(center, coreControl, point, cycle / 1500, color);
+        } else {
+          drawSignal(point, terminalControl, terminal, (cycle - 1500) / 1500, color);
+        }
+      }
+    });
+
+    drawCore(centerX, centerY, scale, rotation, tilt, now);
+
+    for (let index = 0; index < 5; index += 1) {
+      const angle = frame * 0.009 + index * ((Math.PI * 2) / 5);
+      const particle = project({
+        x: Math.cos(angle) * 1.18,
+        y: Math.sin(angle) * 0.72,
+        z: Math.sin(angle + 0.6) * 0.52,
+      });
       context.beginPath();
-      context.arc(point.x, point.y, radius * (isSelected ? 2.25 : isHovered ? 1.7 : 1), 0, Math.PI * 2);
-      context.fillStyle = isSelected ? "#e0fbff" : "#8ce8ff";
-      context.shadowBlur = (isSelected ? 25 : 10) * point.perspective;
+      context.arc(particle.x, particle.y, index % 2 ? 1.5 : 2, 0, Math.PI * 2);
+      context.fillStyle = "rgba(190, 245, 255, 0.9)";
+      context.shadowBlur = 10;
       context.shadowColor = "#67d9ff";
       context.fill();
       context.shadowBlur = 0;
+    }
+
+    satellitePoints.forEach((point, index) => {
+      const active = index === activeProject;
+      const hovered = index === hoveredProject;
+      const color = projects[index].accent;
+      const radius = (active ? 14 : hovered ? 12 : 9) * point.perspective;
+
+      context.globalAlpha = Math.max(0.48, 0.7 + point.depth * 0.22);
+      context.beginPath();
+      context.arc(point.x, point.y, radius + 5, 0, Math.PI * 2);
+      context.fillStyle = color;
+      context.globalAlpha = active ? 0.08 : 0.035;
+      context.fill();
+      context.globalAlpha = 1;
+
+      context.beginPath();
+      context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+      context.fillStyle = "#08141d";
+      context.strokeStyle = color;
+      context.lineWidth = active ? 1.8 : 1.1;
+      context.shadowBlur = active || hovered ? 19 : 9;
+      context.shadowColor = color;
+      context.fill();
+      context.stroke();
+      context.shadowBlur = 0;
+
+      if (active || hovered) {
+        const pulse = reducedMotion.matches ? 0 : Math.sin(now * 0.006) * 2;
+        context.beginPath();
+        context.arc(point.x, point.y, radius + 5 + pulse, 0, Math.PI * 2);
+        context.strokeStyle = color;
+        context.globalAlpha = 0.7;
+        context.lineWidth = 0.9;
+        context.stroke();
+        context.globalAlpha = 1;
+      }
+
+      drawProjectIcon(index, point.x, point.y, radius * 0.8, color, active, now);
       context.globalAlpha = 1;
     });
 
     if (!reducedMotion.matches) {
       frame += 1;
-      animationFrame = requestAnimationFrame(drawNetwork);
+      animationFrame = requestAnimationFrame(drawScene);
     }
   };
 
-  const updateAccessibleSelection = (index, activate = false, announce = true, startMessage, doneMessage) => {
-    selectedNode = index;
-    const connectionCount = neighbors[index].length;
-    canvas.setAttribute(
-      "aria-label",
-      `Neuron ${index + 1} of ${nodes.length} selected with ${connectionCount} connections. Press Enter or Space to send an electrical signal.`,
-    );
-
-    if (activate) {
-      pulseStartedAt = performance.now();
-      pulses = [];
-      const queue = [{ index, level: 0 }];
-      const visited = new Set([index]);
-
-      while (queue.length) {
-        const current = queue.shift();
-        if (current.level >= 3) continue;
-
-        neighbors[current.index].forEach((neighbor, order) => {
-          if (!reducedMotion.matches) {
-            pulses.push({
-              from: current.index,
-              to: neighbor,
-              startedAt: pulseStartedAt + current.level * 360 + order * 48,
-              duration: 520,
-            });
-          }
-          if (!visited.has(neighbor)) {
-            visited.add(neighbor);
-            queue.push({ index: neighbor, level: current.level + 1 });
-          }
-        });
-      }
-
-      signalNodeCount = visited.size;
-      signalEndsAt = reducedMotion.matches
-        ? Number.POSITIVE_INFINITY
-        : pulses.reduce(
-            (latest, pulse) => Math.max(latest, pulse.startedAt + pulse.duration),
-            pulseStartedAt,
-          );
-      signalCompletionMessage = doneMessage || `SIGNAL COMPLETE · ${visited.size} NEURONS REACHED`;
-      if (networkStatus && announce) {
-        networkStatus.textContent = startMessage || (reducedMotion.matches
-          ? `SIGNAL ROUTE · ${visited.size} NEURONS CONNECTED`
-          : `SIGNAL FLOWING · NEURON ${index + 1} · ${visited.size} NEURONS`);
-      }
-    } else if (networkStatus && announce) {
-      networkStatus.textContent = `NEURON ${index + 1} SELECTED · PRESS ENTER TO SEND`;
-    }
-
-    if (reducedMotion.matches) drawNetwork();
-  };
-
-  const findNearestNeuron = (x, y) => {
-    let nearestIndex = -1;
-    let nearestDistance = 22;
-
-    projectedNodes.forEach((point, index) => {
-      if (point.depth < -0.35) return;
+  const hitTestProject = (x, y) => {
+    let nearest = -1;
+    let nearestDistance = 25;
+    projectPoints.forEach((point, index) => {
       const distance = Math.hypot(point.x - x, point.y - y);
       if (distance < nearestDistance) {
+        nearest = index;
         nearestDistance = distance;
-        nearestIndex = index;
       }
     });
-
-    return nearestIndex;
+    return nearest;
   };
 
-  const clearActiveProject = () => {
-    activeProjectIndex = -1;
-    projectSignalStartedAt = 0;
-    projectControls.forEach((control) => {
-      control.classList.remove("is-active");
-      control.removeAttribute("aria-current");
-    });
-  };
-
-  const activateProject = (index, announce) => {
-    if (index < 0 || index >= projectControls.length) return;
-    activeProjectIndex = index;
-    projectSignalStartedAt = performance.now();
-    nextAutoProjectAt = projectSignalStartedAt + (announce ? 12000 : 4600);
-    projectControls.forEach((control, controlIndex) => {
-      control.classList.toggle("is-active", controlIndex === index);
-      if (controlIndex === index) control.setAttribute("aria-current", "location");
-      else control.removeAttribute("aria-current");
-    });
-
-    if (networkRouting) networkRouting.textContent = `AI ROUTING · ${projectLabels[index]}`;
-    updateAccessibleSelection(
-      projectAnchorNodes[index] ?? 0,
-      true,
-      announce,
-      `AI routing to ${projectLabels[index]}. Electrical signals are tracing the project pathway.`,
-      `Route complete · ${projectLabels[index]} · ${signalNodeCount} neurons connected.`,
-    );
-  };
-
-  projectControls.forEach((control, index) => {
+  controls.forEach((control, index) => {
+    control.style.setProperty("--project-accent", projects[index].accent);
+    control.style.setProperty("--project-accent-glow", projects[index].glow);
     control.addEventListener("click", (event) => {
-      activateProject(index, true);
-      if (reducedMotion.matches) return;
-
-      event.preventDefault();
-      window.clearTimeout(projectNavigationTimer);
-      projectNavigationTimer = window.setTimeout(() => {
-        history.pushState(null, "", control.getAttribute("href"));
-        document.querySelector(control.getAttribute("href"))?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }, 1050);
+      if (!reducedMotion.matches) event.preventDefault();
+      activateProject(index, { announce: true, navigate: true });
     });
-  });
-
-  resize();
-  window.addEventListener("resize", () => {
-    resize();
-    if (reducedMotion.matches) drawNetwork();
-  });
-  reducedMotion.addEventListener("change", () => {
-    if (reducedMotion.matches) {
-      cancelAnimationFrame(animationFrame);
-      drawNetwork();
-      return;
-    }
-    drawNetwork();
   });
 
   canvas.addEventListener("pointermove", (event) => {
     const bounds = canvas.getBoundingClientRect();
-    hoveredNode = findNearestNeuron(event.clientX - bounds.left, event.clientY - bounds.top);
-    canvas.style.cursor = hoveredNode >= 0 ? "pointer" : "crosshair";
-    if (reducedMotion.matches) drawNetwork();
+    hoveredProject = hitTestProject(event.clientX - bounds.left, event.clientY - bounds.top);
+    canvas.style.cursor = hoveredProject >= 0 ? "pointer" : "default";
+    if (reducedMotion.matches) drawScene();
   });
 
   canvas.addEventListener("pointerleave", () => {
-    hoveredNode = -1;
-    if (reducedMotion.matches) drawNetwork();
+    hoveredProject = -1;
+    if (reducedMotion.matches) drawScene();
   });
 
   canvas.addEventListener("click", (event) => {
     const bounds = canvas.getBoundingClientRect();
-    const index = findNearestNeuron(event.clientX - bounds.left, event.clientY - bounds.top);
-    if (index >= 0) {
-      clearActiveProject();
-      nextAutoProjectAt = performance.now() + 6500;
-      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${index + 1}`;
-      updateAccessibleSelection(index, true);
-    }
+    const index = hitTestProject(event.clientX - bounds.left, event.clientY - bounds.top);
+    if (index >= 0) activateProject(index, { announce: true, navigate: true });
   });
 
   canvas.addEventListener("keydown", (event) => {
     if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(event.key)) {
       event.preventDefault();
-      const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
-      const next = selectedNode < 0 ? 0 : (selectedNode + direction + nodes.length) % nodes.length;
-      clearActiveProject();
-      nextAutoProjectAt = performance.now() + 6500;
-      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${next + 1}`;
-      updateAccessibleSelection(next);
+      const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+      const next = activeProject < 0 ? 0 : (activeProject + step + projects.length) % projects.length;
+      activateProject(next, { announce: true });
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      const selected = selectedNode < 0 ? 0 : selectedNode;
-      clearActiveProject();
-      nextAutoProjectAt = performance.now() + 6500;
-      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${selected + 1}`;
-      updateAccessibleSelection(selected, true);
+      activateProject(activeProject < 0 ? 0 : activeProject, { announce: true, navigate: true });
     }
   });
 
-  drawNetwork();
+  resize();
+  window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion.matches) drawScene();
+  });
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      cancelAnimationFrame(animationFrame);
+      drawScene();
+      return;
+    }
+    drawScene();
+  });
+  drawScene();
 }
