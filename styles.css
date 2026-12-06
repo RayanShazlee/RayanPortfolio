@@ -297,6 +297,69 @@ h2 span {
   touch-action: manipulation;
 }
 
+.project-orbit {
+  position: absolute;
+  z-index: 3;
+  width: 124px;
+  min-height: 43px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid #67d9ff44;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #102630ed, #08131bf2);
+  box-shadow: 0 7px 20px #02080da6;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.project-orbit:hover,
+.project-orbit.is-active {
+  border-color: #8ce8ff;
+  box-shadow: 0 0 18px #67d9ff44, 0 7px 20px #02080da6;
+}
+
+.project-orbit:hover {
+  transform: translateY(-2px);
+}
+
+.project-orbit-soch,
+.project-orbit-xray {
+  top: 19%;
+}
+
+.project-orbit-restock,
+.project-orbit-analyzer {
+  bottom: 18%;
+}
+
+.project-orbit-soch,
+.project-orbit-restock {
+  left: 10px;
+}
+
+.project-orbit-xray,
+.project-orbit-analyzer {
+  right: 10px;
+}
+
+.orbit-kicker {
+  color: #87b4c2;
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.project-orbit strong {
+  color: #e2f9ff;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
 .art-topline,
 .art-caption {
   position: absolute;
@@ -323,6 +386,10 @@ h2 span {
   color: #9ba69c;
   white-space: nowrap;
   overflow: hidden;
+}
+
+#network-routing {
+  color: var(--accent);
 }
 
 .work-section {

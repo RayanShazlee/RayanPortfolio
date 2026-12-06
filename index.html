@@ -88,12 +88,51 @@
             aria-label="Interactive three-dimensional neural brain with 108 neurons. Select a neuron and press Enter or Space to send signals."
             aria-describedby="network-instructions"
           ></canvas>
+          <a
+            class="project-orbit project-orbit-soch"
+            href="#project-soch"
+            data-project-index="0"
+            aria-label="Trace and open the Soch project"
+          >
+            <span class="orbit-kicker">01 / EDUCATION</span>
+            <strong>SOCH</strong>
+          </a>
+          <a
+            class="project-orbit project-orbit-xray"
+            href="#project-medical-xray"
+            data-project-index="1"
+            aria-label="Trace and open the Medical X-Ray AI project"
+          >
+            <span class="orbit-kicker">02 / MEDICAL AI</span>
+            <strong>X-RAY AI</strong>
+          </a>
+          <a
+            class="project-orbit project-orbit-restock"
+            href="#project-nextrestock"
+            data-project-index="2"
+            aria-label="Trace and open the NextRestock project"
+          >
+            <span class="orbit-kicker">03 / RETAIL</span>
+            <strong>NEXTRESTOCK</strong>
+          </a>
+          <a
+            class="project-orbit project-orbit-analyzer"
+            href="#project-data-analyzer"
+            data-project-index="3"
+            aria-label="Trace and open the LLM data analyzer project"
+          >
+            <span class="orbit-kicker">04 / DATA</span>
+            <strong>DATA ANALYZER</strong>
+          </a>
           <span class="sr-only" id="network-instructions">
             Click or tap a neuron to enlarge it and send electrical signals through connected neurons.
             You can also focus the network, use the arrow keys to select a neuron, and press Enter or Space.
           </span>
           <div class="art-caption">
-            <span id="network-status" aria-live="polite">CLICK A NEURON TO TRACE A SIGNAL</span>
+            <span id="network-routing" aria-hidden="true">AI ROUTING · PROJECTS</span>
+            <span class="sr-only" id="network-status" role="status" aria-live="polite">
+              AI project network ready. Select a project terminal or neuron to explore.
+            </span>
           </div>
         </div>
       </section>
@@ -114,7 +153,7 @@
         </p>
 
         <div class="project-grid">
-          <article class="project-card">
+          <article class="project-card" id="project-soch">
             <div class="project-visual visual-soch" aria-hidden="true">
               <div class="soch-window">
                 <div class="soch-window-bar"><span></span><span></span><span></span><b>SOCH / STUDY SESSION</b></div>
@@ -148,7 +187,7 @@
               </div>
             </div>
           </article>
-          <article class="project-card">
+          <article class="project-card" id="project-medical-xray">
             <div class="project-visual visual-retrieval" aria-hidden="true">
               <div class="medical-scan">
                 <div class="scan-grid"></div>
@@ -174,7 +213,7 @@
             </div>
           </article>
 
-          <article class="project-card">
+          <article class="project-card" id="project-nextrestock">
             <div class="project-visual visual-vision" aria-hidden="true">
               <div class="counter-ui">
                 <div class="counter-top"><span>Today</span><b>₹ 8,420</b></div>
@@ -200,7 +239,7 @@
             </div>
           </article>
 
-          <article class="project-card">
+          <article class="project-card" id="project-data-analyzer">
             <div class="project-visual visual-forecast" aria-hidden="true">
               <div class="chart-grid"><span></span><span></span><span></span><span></span></div>
               <svg viewBox="0 0 360 160" role="presentation" focusable="false">

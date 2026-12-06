@@ -27,12 +27,15 @@ if (menuToggle && navigation) {
 
 const canvas = document.querySelector("#neural-network");
 const networkStatus = document.querySelector("#network-status");
+const networkRouting = document.querySelector("#network-routing");
 
 if (canvas) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("The neural visualization requires a 2D canvas context.");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const projectControls = [...document.querySelectorAll(".project-orbit")];
+  const projectLabels = projectControls.map((control) => control.querySelector("strong").textContent.trim());
   const hemisphereSize = 54;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   let frame = 0;
@@ -40,10 +43,17 @@ if (canvas) {
   let selectedNode = -1;
   let hoveredNode = -1;
   let projectedNodes = [];
+  let projectTerminals = [];
+  let projectAnchorNodes = [];
+  let activeProjectIndex = -1;
   let pulses = [];
   let pulseStartedAt = 0;
+  let projectSignalStartedAt = 0;
+  let nextAutoProjectAt = performance.now() + 900;
   let signalEndsAt = 0;
   let signalNodeCount = 0;
+  let signalCompletionMessage = "";
+  let projectNavigationTimer;
 
   const nodes = Array.from({ length: hemisphereSize * 2 }, (_, index) => {
     const side = index < hemisphereSize ? -1 : 1;
@@ -89,12 +99,20 @@ if (canvas) {
     canvas.width = bounds.width * ratio;
     canvas.height = bounds.height * ratio;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    projectTerminals = projectControls.map((control) => {
+      const controlBounds = control.getBoundingClientRect();
+      return {
+        x: controlBounds.left + controlBounds.width / 2 - bounds.left,
+        y: controlBounds.top + controlBounds.height / 2 - bounds.top,
+      };
+    });
   };
 
   const drawNetwork = () => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     context.clearRect(0, 0, width, height);
+    const now = performance.now();
 
     const rotation = reducedMotion.matches ? 0.35 : frame * 0.0045;
     const tilt = -0.24;
@@ -122,6 +140,22 @@ if (canvas) {
     };
 
     projectedNodes = nodes.map(project);
+    projectAnchorNodes = projectTerminals.map((terminal) => {
+      let nearestIndex = 0;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      projectedNodes.forEach((point, index) => {
+        const distance = Math.hypot(point.x - terminal.x, point.y - terminal.y);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      });
+      return nearestIndex;
+    });
+
+    if (!reducedMotion.matches && now >= nextAutoProjectAt && projectControls.length) {
+      activateProject((activeProjectIndex + 1) % projectControls.length, false);
+    }
 
     const brainGlow = context.createRadialGradient(centerX, centerY, scale * 0.08, centerX, centerY, scale * 1.25);
     brainGlow.addColorStop(0, "rgba(103, 217, 255, 0.13)");
@@ -176,7 +210,52 @@ if (canvas) {
       context.stroke();
     });
 
-    const now = performance.now();
+    projectTerminals.forEach((terminal, index) => {
+      const anchor = projectedNodes[projectAnchorNodes[index]];
+      if (!anchor) return;
+      const centerOffsetX = terminal.x - centerX;
+      const centerOffsetY = terminal.y - centerY;
+      const control = {
+        x: (anchor.x + terminal.x) / 2 + centerOffsetX * 0.1,
+        y: (anchor.y + terminal.y) / 2 + centerOffsetY * 0.1,
+      };
+      const active = index === activeProjectIndex;
+      context.beginPath();
+      context.moveTo(anchor.x, anchor.y);
+      context.quadraticCurveTo(control.x, control.y, terminal.x, terminal.y);
+      context.strokeStyle = active ? "rgba(140, 232, 255, 0.68)" : "rgba(103, 217, 255, 0.13)";
+      context.lineWidth = active ? 1.6 : 0.7;
+      context.stroke();
+
+      if (active && projectSignalStartedAt) {
+        const progress = Math.min((now - projectSignalStartedAt) / 1150, 1);
+        const inverse = 1 - progress;
+        const signalX = inverse * inverse * anchor.x + 2 * inverse * progress * control.x + progress * progress * terminal.x;
+        const signalY = inverse * inverse * anchor.y + 2 * inverse * progress * control.y + progress * progress * terminal.y;
+        context.beginPath();
+        context.moveTo(anchor.x, anchor.y);
+        context.quadraticCurveTo(control.x, control.y, signalX, signalY);
+        context.strokeStyle = "rgba(185, 246, 255, 0.88)";
+        context.lineWidth = 2.4;
+        context.shadowBlur = 14;
+        context.shadowColor = "#67d9ff";
+        context.stroke();
+        context.beginPath();
+        context.arc(signalX, signalY, 3, 0, Math.PI * 2);
+        context.fillStyle = "#e0fbff";
+        context.fill();
+        context.shadowBlur = 0;
+      }
+
+      context.beginPath();
+      context.arc(terminal.x, terminal.y, active ? 4.5 : 2.3, 0, Math.PI * 2);
+      context.fillStyle = active ? "#e0fbff" : "#67d9ff";
+      context.shadowBlur = active ? 16 : 6;
+      context.shadowColor = "#67d9ff";
+      context.fill();
+      context.shadowBlur = 0;
+    });
+
     pulses = pulses.filter((pulse) => now < pulse.startedAt + pulse.duration);
     pulses.forEach((pulse) => {
       const progress = (now - pulse.startedAt) / pulse.duration;
@@ -242,7 +321,7 @@ if (canvas) {
 
     if (pulseStartedAt && !pulses.length && now >= signalEndsAt) {
       if (networkStatus) {
-        networkStatus.textContent = `SIGNAL COMPLETE · ${signalNodeCount} NEURONS REACHED`;
+        networkStatus.textContent = signalCompletionMessage || `SIGNAL COMPLETE · ${signalNodeCount} NEURONS REACHED`;
       }
       pulseStartedAt = 0;
     }
@@ -280,7 +359,7 @@ if (canvas) {
     }
   };
 
-  const updateAccessibleSelection = (index, activate = false) => {
+  const updateAccessibleSelection = (index, activate = false, announce = true, startMessage, doneMessage) => {
     selectedNode = index;
     const connectionCount = neighbors[index].length;
     canvas.setAttribute(
@@ -321,12 +400,13 @@ if (canvas) {
             (latest, pulse) => Math.max(latest, pulse.startedAt + pulse.duration),
             pulseStartedAt,
           );
-      if (networkStatus) {
-        networkStatus.textContent = reducedMotion.matches
+      signalCompletionMessage = doneMessage || `SIGNAL COMPLETE · ${visited.size} NEURONS REACHED`;
+      if (networkStatus && announce) {
+        networkStatus.textContent = startMessage || (reducedMotion.matches
           ? `SIGNAL ROUTE · ${visited.size} NEURONS CONNECTED`
-          : `SIGNAL FLOWING · NEURON ${index + 1} · ${visited.size} NEURONS`;
+          : `SIGNAL FLOWING · NEURON ${index + 1} · ${visited.size} NEURONS`);
       }
-    } else if (networkStatus) {
+    } else if (networkStatus && announce) {
       networkStatus.textContent = `NEURON ${index + 1} SELECTED · PRESS ENTER TO SEND`;
     }
 
@@ -348,6 +428,53 @@ if (canvas) {
 
     return nearestIndex;
   };
+
+  const clearActiveProject = () => {
+    activeProjectIndex = -1;
+    projectSignalStartedAt = 0;
+    projectControls.forEach((control) => {
+      control.classList.remove("is-active");
+      control.removeAttribute("aria-current");
+    });
+  };
+
+  const activateProject = (index, announce) => {
+    if (index < 0 || index >= projectControls.length) return;
+    activeProjectIndex = index;
+    projectSignalStartedAt = performance.now();
+    nextAutoProjectAt = projectSignalStartedAt + (announce ? 12000 : 4600);
+    projectControls.forEach((control, controlIndex) => {
+      control.classList.toggle("is-active", controlIndex === index);
+      if (controlIndex === index) control.setAttribute("aria-current", "location");
+      else control.removeAttribute("aria-current");
+    });
+
+    if (networkRouting) networkRouting.textContent = `AI ROUTING · ${projectLabels[index]}`;
+    updateAccessibleSelection(
+      projectAnchorNodes[index] ?? 0,
+      true,
+      announce,
+      `AI routing to ${projectLabels[index]}. Electrical signals are tracing the project pathway.`,
+      `Route complete · ${projectLabels[index]} · ${signalNodeCount} neurons connected.`,
+    );
+  };
+
+  projectControls.forEach((control, index) => {
+    control.addEventListener("click", (event) => {
+      activateProject(index, true);
+      if (reducedMotion.matches) return;
+
+      event.preventDefault();
+      window.clearTimeout(projectNavigationTimer);
+      projectNavigationTimer = window.setTimeout(() => {
+        history.pushState(null, "", control.getAttribute("href"));
+        document.querySelector(control.getAttribute("href"))?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }, 1050);
+    });
+  });
 
   resize();
   window.addEventListener("resize", () => {
@@ -378,7 +505,12 @@ if (canvas) {
   canvas.addEventListener("click", (event) => {
     const bounds = canvas.getBoundingClientRect();
     const index = findNearestNeuron(event.clientX - bounds.left, event.clientY - bounds.top);
-    if (index >= 0) updateAccessibleSelection(index, true);
+    if (index >= 0) {
+      clearActiveProject();
+      nextAutoProjectAt = performance.now() + 6500;
+      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${index + 1}`;
+      updateAccessibleSelection(index, true);
+    }
   });
 
   canvas.addEventListener("keydown", (event) => {
@@ -386,10 +518,17 @@ if (canvas) {
       event.preventDefault();
       const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
       const next = selectedNode < 0 ? 0 : (selectedNode + direction + nodes.length) % nodes.length;
+      clearActiveProject();
+      nextAutoProjectAt = performance.now() + 6500;
+      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${next + 1}`;
       updateAccessibleSelection(next);
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      updateAccessibleSelection(selectedNode < 0 ? 0 : selectedNode, true);
+      const selected = selectedNode < 0 ? 0 : selectedNode;
+      clearActiveProject();
+      nextAutoProjectAt = performance.now() + 6500;
+      if (networkRouting) networkRouting.textContent = `NEURAL SIGNAL · NEURON ${selected + 1}`;
+      updateAccessibleSelection(selected, true);
     }
   });
 
