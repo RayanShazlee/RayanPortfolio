@@ -15,10 +15,9 @@ The site is ready for GitHub Pages. In repository **Settings → Pages**, choose
 
 ## Personalize
 
-The featured projects are clearly labeled starter case studies, not completed
-client work. Replace their descriptions and technology tags in `index.html`
-with details and links to your own projects before sharing the portfolio with
-employers. The GitHub links currently point to `RayanShazlee`.
+The featured projects link to Rayan's public repositories and live demos.
+Keep their descriptions and technology tags in `index.html` updated as the
+projects evolve.
 The contact section and footer link to the Instagram profile for photography
 and drawing: `https://www.instagram.com/rayan_shazli/`.
 They also link to the YourQuote profile for deep-thought writing:
