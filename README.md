@@ -8,6 +8,11 @@ and AI/ML career goals.
 Open `index.html` in a browser, or serve this directory with any static file
 server. No build step or package installation is required.
 
+## Deploy
+
+The site is ready for GitHub Pages. In repository **Settings → Pages**, choose
+**Deploy from a branch**, select `main`, and use `/ (root)`.
+
 ## Personalize
 
 The featured projects are clearly labeled starter case studies, not completed

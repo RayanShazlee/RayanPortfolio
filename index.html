@@ -7,26 +7,55 @@
       name="description"
       content="Rayan Shazlee is an aspiring AI/ML engineer focused on practical machine learning, NLP, computer vision, and predictive analytics."
     />
+    <meta name="author" content="Rayan Shazlee" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Rayan Shazlee — AI/ML Engineer" />
+    <meta property="og:description" content="AI/ML projects, technical interests, and creative work by Rayan Shazlee." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Rayan Shazlee — AI/ML Engineer" />
+    <meta name="twitter:description" content="AI/ML projects, technical interests, and creative work by Rayan Shazlee." />
     <meta name="theme-color" content="#101311" />
     <title>Rayan Shazlee — AI/ML Engineer</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c1f17b'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-size='42' font-weight='700' fill='%23101311'%3ER%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Rayan Shazlee",
+        "jobTitle": "Aspiring AI/ML Engineer",
+        "url": "https://github.com/RayanShazlee",
+        "sameAs": [
+          "https://github.com/RayanShazlee",
+          "https://www.instagram.com/rayan_shazli/",
+          "https://www.yourquote.in/rayan-shazlee-6ghs/quotes"
+        ],
+        "knowsAbout": ["Machine learning", "Natural language processing", "Computer vision", "Python", "Photography", "Drawing", "Creative writing"]
+      }
+    </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
       <a class="wordmark" href="#home" aria-label="Rayan Shazlee home">
         <span class="wordmark-mark">R</span>
         <span>Rayan Shazlee</span>
       </a>
-      <nav aria-label="Main navigation">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">
+        <span class="menu-toggle-label">Menu</span>
+        <span class="menu-toggle-icon" aria-hidden="true"></span>
+      </button>
+      <nav id="main-navigation" aria-label="Main navigation">
         <a href="#work">Work</a>
         <a href="#about">About</a>
         <a href="#skills">Skills</a>
+        <a href="#creative">Creative</a>
       </nav>
       <a class="header-cta" href="#contact">Let’s talk <span aria-hidden="true">↗</span></a>
     </header>
 
-    <main>
+    <main id="main-content">
       <section class="hero section-wrap" id="home">
         <div class="hero-copy">
           <p class="eyebrow"><span class="status-dot"></span> Open to AI/ML opportunities</p>
@@ -213,12 +242,61 @@
             <h3>Foundations</h3>
             <p>Python · Data exploration · Clear technical communication</p>
           </div>
+          <div class="skill-group">
+            <span class="skill-number">04</span>
+            <h3>Creative practice</h3>
+            <p>Photography · Drawing · Reflective writing</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="creative-section" id="creative">
+        <div class="section-wrap">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">04 / Beyond code</p>
+              <h2>Creative practice.</h2>
+            </div>
+            <p class="section-intro">
+              The visual and written work that keeps me observant, reflective,
+              and open to new perspectives.
+            </p>
+          </div>
+          <div class="creative-grid">
+            <article class="creative-card">
+              <div class="creative-icon" aria-hidden="true">◉</div>
+              <p class="creative-kind">Photography</p>
+              <h3>Light, place, and everyday moments</h3>
+              <p>Documenting people and places through an eye for composition, quiet detail, and mood.</p>
+              <a class="text-link" href="https://www.instagram.com/rayan_shazli/" target="_blank" rel="noreferrer">
+                View on Instagram <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+            <article class="creative-card">
+              <div class="creative-icon" aria-hidden="true">⌁</div>
+              <p class="creative-kind">Drawing</p>
+              <h3>Ideas shaped through a line</h3>
+              <p>Using illustration and sketching to explore form, emotion, and the world with more attention.</p>
+              <a class="text-link" href="https://www.instagram.com/rayan_shazli/" target="_blank" rel="noreferrer">
+                View artwork <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+            <article class="creative-card">
+              <div class="creative-icon" aria-hidden="true">“</div>
+              <p class="creative-kind">Writing</p>
+              <h3>Deep thoughts in a few words</h3>
+              <p>Capturing reflections on life, growth, questions, and the meaning behind ordinary moments.</p>
+              <a class="text-link" href="https://www.yourquote.in/rayan-shazlee-6ghs/quotes" target="_blank" rel="noreferrer">
+                Read on YourQuote <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+          </div>
         </div>
       </section>
 
       <section class="contact-section section-wrap" id="contact">
         <div>
-          <p class="eyebrow">04 / Next step</p>
+          <p class="eyebrow">05 / Next step</p>
           <h2>Let’s build something<br /><span>that matters.</span></h2>
         </div>
         <div class="contact-copy">
@@ -243,5 +321,6 @@
       <a href="https://www.instagram.com/rayan_shazli/" target="_blank" rel="noreferrer">Instagram ↗</a>
       <a href="https://www.yourquote.in/rayan-shazlee-6ghs/quotes" target="_blank" rel="noreferrer">YourQuote ↗</a>
     </footer>
+    <script src="script.js"></script>
   </body>
 </html>
