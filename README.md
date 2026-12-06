@@ -1,2 +1,16 @@
-# RayanPortfolio
-I’m an AI/ML engineer passionate about building intelligent systems that turn data into practical solutions. I work with Python and machine learning tools to develop, train, and deploy models. I’m especially interested in areas such as NLP, computr vision, or predictive analytics and am curently seeking opportunities to build impactful AI products.
+# Rayan Shazlee — AI/ML Portfolio
+
+A responsive, dependency-free portfolio website for presenting Rayan's interests
+and AI/ML career goals.
+
+## View locally
+
+Open `index.html` in a browser, or serve this directory with any static file
+server. No build step or package installation is required.
+
+## Personalize
+
+The featured projects are clearly labeled starter case studies, not completed
+client work. Replace their descriptions and technology tags in `index.html`
+with details and links to your own projects before sharing the portfolio with
+employers. The GitHub links currently point to `RayanShazlee`.
