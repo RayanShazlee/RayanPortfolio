@@ -1089,6 +1089,48 @@ h2 {
   transition: transform 180ms ease, border-color 180ms ease;
 }
 
+.creative-card-instagram {
+  overflow: hidden;
+}
+
+.instagram-embed {
+  width: 100%;
+  min-width: 0;
+  margin: 8px 0 20px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0b141a;
+}
+
+.instagram-embed .instagram-media,
+.instagram-embed iframe {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 250px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.instagram-embed .instagram-media {
+  display: grid;
+  place-items: center;
+  padding: 18px !important;
+  border: 1px solid #67d9ff22 !important;
+  border-radius: 6px !important;
+  background:
+    radial-gradient(ellipse at center, #67d9ff12, transparent 70%),
+    #0b141a !important;
+  text-align: center;
+}
+
+.instagram-embed .instagram-media a {
+  color: #b6eaff;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .creative-card:hover {
   transform: translateY(-3px);
   border-color: #4c5a4e;
