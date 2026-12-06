@@ -79,13 +79,13 @@ a {
 .site-header nav a,
 .header-cta,
 .site-footer > span,
-.site-footer > a:last-child {
+.site-footer > a[href^="https://"] {
   color: #c2c9c3;
   font-size: 13px;
 }
 
 .site-header nav a:hover,
-.site-footer > a:last-child:hover,
+.site-footer > a[href^="https://"]:hover,
 .text-link:hover {
   color: var(--accent);
 }
@@ -205,6 +205,11 @@ h2 span {
   color: #d0d5d1;
   font-size: 13px;
   font-weight: 600;
+}
+
+.creative-link {
+  display: inline-block;
+  margin-top: 16px;
 }
 
 .hero-interests {
@@ -818,7 +823,7 @@ h2 {
 }
 
 .site-footer > span,
-.site-footer > a:last-child {
+.site-footer > a[href^="https://"] {
   font-size: 11px;
 }
 
