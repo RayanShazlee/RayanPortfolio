@@ -30,8 +30,10 @@ const expandButton = document.querySelector(".network-expand");
 
 if (canvas) {
   const context = canvas.getContext("2d");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let expanded = false;
   let frame = 0;
+  let animationFrame;
 
   const resize = () => {
     const bounds = canvas.getBoundingClientRect();
@@ -99,12 +101,25 @@ if (canvas) {
       context.stroke();
     }
 
-    frame += 1;
-    requestAnimationFrame(drawNetwork);
+    if (!reducedMotion.matches) {
+      frame += 1;
+      animationFrame = requestAnimationFrame(drawNetwork);
+    }
   };
 
   resize();
-  window.addEventListener("resize", resize);
+  window.addEventListener("resize", () => {
+    resize();
+    if (reducedMotion.matches) drawNetwork();
+  });
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      cancelAnimationFrame(animationFrame);
+      drawNetwork();
+      return;
+    }
+    drawNetwork();
+  });
   drawNetwork();
 
   if (expandButton) {
@@ -112,6 +127,7 @@ if (canvas) {
       expanded = !expanded;
       expandButton.setAttribute("aria-pressed", String(expanded));
       expandButton.setAttribute("aria-label", expanded ? "Collapse neural network" : "Expand neural network");
+      if (reducedMotion.matches) drawNetwork();
     });
   }
 }
