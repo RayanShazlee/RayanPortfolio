@@ -52,6 +52,16 @@ a {
   transform: translateY(0);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 .section-wrap,
 .site-header {
   width: min(1160px, calc(100% - 64px));
@@ -279,99 +289,12 @@ h2 span {
 
 .neural-network {
   position: absolute;
-  inset: 50px 12px 42px;
-  width: calc(100% - 24px);
-  height: calc(100% - 92px);
+  inset: 44px 8px 38px;
+  width: calc(100% - 16px);
+  height: calc(100% - 82px);
   z-index: 1;
-}
-
-.network-expand {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 4;
-  width: 74px;
-  height: 74px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text);
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-}
-
-.expand-ring {
-  position: absolute;
-  inset: 0;
-  border: 1px solid #67d9ff;
-  border-radius: 50%;
-  box-shadow: 0 0 22px #67d9ff66, inset 0 0 18px #67d9ff22;
-  animation: jarvis-pulse 2.4s ease-out infinite;
-}
-
-.expand-ring::before,
-.expand-ring::after {
-  position: absolute;
-  border: 1px solid #67d9ff55;
-  border-radius: 50%;
-  content: "";
-}
-
-.expand-ring::before {
-  inset: 7px;
-  border-style: dashed;
-  animation: jarvis-spin 8s linear infinite;
-}
-
-.expand-ring::after {
-  inset: -10px;
-  border-right-color: transparent;
-  border-left-color: transparent;
-  animation: jarvis-spin 12s linear infinite reverse;
-}
-
-.expand-core {
-  position: relative;
-  z-index: 2;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-shadow: 0 0 12px var(--accent);
-}
-
-@keyframes jarvis-pulse {
-  0%, 100% { transform: scale(0.92); opacity: 0.75; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
-
-@keyframes jarvis-spin {
-  to { transform: rotate(360deg); }
-}
-
-.hero-art::before,
-.hero-art::after {
-  position: absolute;
-  width: 380px;
-  height: 380px;
-  border: 1px solid #ffffff08;
-  border-radius: 50%;
-  content: "";
-}
-
-.hero-art::before {
-  top: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.hero-art::after {
-  top: 63px;
-  left: 50%;
-  width: 290px;
-  height: 290px;
-  transform: translateX(-50%);
+  cursor: crosshair;
+  touch-action: manipulation;
 }
 
 .art-topline,
@@ -392,73 +315,14 @@ h2 span {
   top: 22px;
 }
 
-.network {
-  position: absolute;
-  inset: 56px 10px 49px;
-}
-
-.network-line {
-  position: absolute;
-  z-index: 1;
-  height: 1px;
-  transform-origin: left center;
-  background: linear-gradient(90deg, #67d9ff28, #67d9ff88, #67d9ff24);
-}
-
-.line-a { top: 26%; left: 17%; width: 31%; transform: rotate(20deg); }
-.line-b { top: 26%; left: 17%; width: 36%; transform: rotate(57deg); }
-.line-c { top: 26%; left: 17%; width: 49%; transform: rotate(3deg); }
-.line-d { top: 51%; left: 24%; width: 36%; transform: rotate(-31deg); }
-.line-e { top: 51%; left: 24%; width: 45%; transform: rotate(26deg); }
-.line-f { top: 77%; left: 35%; width: 40%; transform: rotate(-46deg); }
-.line-g { top: 77%; left: 35%; width: 29%; transform: rotate(-7deg); }
-.line-h { top: 52%; left: 57%; width: 28%; transform: rotate(28deg); }
-
-.network-node {
-  position: absolute;
-  z-index: 2;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #b2efff;
-  border-radius: 50%;
-  background: #0c202a;
-  box-shadow: 0 0 14px #67d9ff44;
-}
-
-.node-a { top: 22%; left: 15%; }
-.node-b { top: 48%; left: 22%; }
-.node-c { top: 73%; left: 33%; }
-.node-d { top: 50%; left: 55%; }
-.node-e { top: 22%; left: 46%; }
-.node-f { top: 72%; left: 76%; }
-.node-g { top: 23%; left: 83%; }
-.node-h { top: 51%; left: 84%; }
-.node-i { top: 13%; left: 64%; width: 6px; height: 6px; border-color: #87aa68; }
-.node-j { top: 38%; left: 38%; width: 6px; height: 6px; border-color: #87aa68; }
-.node-k { top: 67%; left: 62%; width: 6px; height: 6px; border-color: #87aa68; }
-.node-l { top: 40%; left: 69%; width: 6px; height: 6px; border-color: #87aa68; }
-
 .art-caption {
   bottom: 20px;
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
   color: #9ba69c;
-}
-
-.caption-arrow {
-  color: var(--accent);
-}
-
-.art-index {
-  position: absolute;
-  right: 20px;
-  bottom: 15px;
-  color: #455047;
-  font-family: var(--display);
-  font-size: 38px;
-  font-weight: 800;
-  letter-spacing: -0.08em;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .work-section {
@@ -1431,11 +1295,7 @@ h2 {
   }
 
   .hero-art {
-    min-height: 300px;
-  }
-
-  .network {
-    inset: 46px 2px 42px;
+    min-height: 330px;
   }
 
   .work-section {

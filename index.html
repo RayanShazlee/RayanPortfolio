@@ -78,19 +78,23 @@
           </div>
         </div>
 
-        <div class="hero-art" aria-label="Animated neural network visualization" role="img">
-          <div class="art-topline"><span>LEARNING SYSTEMS</span><span>01 — 03</span></div>
-          <canvas id="neural-network" class="neural-network" aria-hidden="true"></canvas>
-          <button class="network-expand" type="button" aria-label="Expand neural network" aria-pressed="false">
-            <span class="expand-ring"></span>
-            <span class="expand-core">AI</span>
-          </button>
+        <div class="hero-art">
+          <div class="art-topline"><span>NEURAL MIND MAP</span><span>3D · LIVE</span></div>
+          <canvas
+            id="neural-network"
+            class="neural-network"
+            role="group"
+            tabindex="0"
+            aria-label="Interactive three-dimensional neural brain with 108 neurons. Select a neuron and press Enter or Space to send signals."
+            aria-describedby="network-instructions"
+          ></canvas>
+          <span class="sr-only" id="network-instructions">
+            Click or tap a neuron to enlarge it and send electrical signals through connected neurons.
+            You can also focus the network, use the arrow keys to select a neuron, and press Enter or Space.
+          </span>
           <div class="art-caption">
-            <span>DATA</span><span class="caption-arrow">→</span>
-            <span>MODELS</span><span class="caption-arrow">→</span>
-            <span>IMPACT</span>
+            <span id="network-status" aria-live="polite">CLICK A NEURON TO TRACE A SIGNAL</span>
           </div>
-          <div class="art-index">R / ML</div>
         </div>
       </section>
 
